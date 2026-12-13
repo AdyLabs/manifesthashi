@@ -5,7 +5,7 @@ Muhammad builds it for her. The brand name is always lowercase in text: `manifes
 
 ## Brief (from Sal, via Muhammad)
 
-- Retro late-2000s internet (scene era), premium, with an alternative edge. Dark: near-black ground, cyan, chrome, flowing vines.
+- Retro late-2000s internet (scene era), premium, with an alternative edge. Dark: near-black ground, teal, chrome, flowing vines.
 - Paintings shown **two side by side**, like the Nike app's product grid, on every screen size, with tiles kept smallish.
 - A **commission** section where people request custom work.
 - Vines and flowers should feel **flowy**; motion premium and smooth, never too much.
@@ -88,7 +88,7 @@ Last sweep: 0 FAIL, 0 REFLEX (before the redesign: 114 FAIL, 10 REFLEX).
 
 ## Open items (need Sal's input)
 
-- [ ] **Painting titles** are placeholders: Melt, Pour No. 1, Candy Static, Blue Hour (`src/data.ts`).
+- [ ] **Painting titles** are placeholders: Melt, Pour No. 1, Candy Static, Blue Hour (`paintings.json`).
 - [ ] **Prices** show "Inquire".
 - [ ] **Commission sizes** (Small up to 8 × 10 in, Medium up to 16 × 20 in, Large 18 × 24 in and up) need Sal's confirmation.
 - [ ] **Sal's contact** (email or TikTok handle) is a dashed blank in the drafted-request message.
