@@ -1,11 +1,13 @@
-import { useEffect, useImperativeHandle, useRef } from "react";
-import type { Ref } from "react";
-import type { VinesHandle } from "../boot";
+import { useEffect, useRef } from "react";
+import { cubicBezier } from "motion/react";
+import { APPLE_IN_OUT } from "../motion";
 
 /*
-  Original generative vines. Long stems with gentle S-curves that only tighten into a spiral at
-  the very tip, alternating teardrop leaves, a few five-petal blossoms, and dotted tendrils.
-  They grow in once on load, driven by the arrival timeline in boot.ts, then hold still.
+  Sal's hero decor, carried over from the Oct 30 version: generative vines with flowers in the
+  style of her 2008 wallpaper reference, rings within rings, glossy disks, small stars and a
+  stargazer lily in the bottom-left corner. Everything grows in once on load (Apple's in-out
+  curve), then holds still. No glow: depth comes from the soft drop under each piece.
+  The teal values are the ones sampled from Sal's reference (hue 177), same as the tokens.
 */
 
 function rng(seed: number) {
@@ -30,7 +32,9 @@ type Disk = { x: number; y: number; r: number; t: number; alpha: number };
 type Star = { x: number; y: number; r: number; t: number; alpha: number };
 type Scene = { strokes: Stroke[]; leaves: Leaf[]; blooms: Bloom[]; dots: Dot[]; rings: Ring[]; disks: Disk[]; stars: Star[]; end: number };
 
-function build(W: number, H: number): Scene {
+type Zones = { copy: number[]; art: number[] };
+
+function build(W: number, H: number, zones?: Zones): Scene {
   const scene: Scene = { strokes: [], leaves: [], blooms: [], dots: [], rings: [], disks: [], stars: [], end: 0 };
   const narrow = W < 768;
   const s = narrow ? 0.7 : 1;
@@ -104,7 +108,7 @@ function build(W: number, H: number): Scene {
   grow(W * 1.02, H * 0.72, -2.85, W * (narrow ? 0.6 : 0.46), -1, 4.4 * s, 2, cyan, narrow ? 0.5 : 0.85, 0.2, false);
   grow(W * 0.995, H * 0.01, 2.4, W * (narrow ? 0.5 : 0.32), 1, 3.4 * s, 1, aqua, narrow ? 0.45 : 0.8, 0.35, true);
   grow(-W * 0.01, H * 1.01, narrow ? -0.7 : -1.25, narrow ? W * 0.42 : H * 0.42, 1, 3 * s, narrow ? 1 : 0, cyan, narrow ? 0.45 : 0.7, 0.5, true);
-  decorate(scene, W, H, narrow, s);
+  decorate(scene, W, H, narrow, s, zones);
   return scene;
 }
 
@@ -115,13 +119,14 @@ function build(W: number, H: number): Scene {
   Own seed, so the vine layout above stays exactly as it was. Decor keeps clear of the hero copy
   and the two paintings; corners and stars are allowed anywhere but the copy.
 */
-function decorate(scene: Scene, W: number, H: number, narrow: boolean, s: number) {
+function decorate(scene: Scene, W: number, H: number, narrow: boolean, s: number, zones?: Zones) {
   const R = rng(1987);
   const end = scene.end;
   // on phones the paintings sit behind the canvas anyway, so decor may run behind them and peek out
   // around their tilted edges; the copy zone stops short of the right edge so that strip can fill too
-  const copy = narrow ? [0.0, 0.06, 0.86, 0.48] : [0.07, 0.2, 0.5, 0.82];
-  const art = narrow ? [2, 2, 2, 2] : [0.52, 0.06, 0.93, 0.94];
+  // zones are measured from the page (the hero text and the paintings), as fractions of the canvas
+  const copy = zones?.copy ?? (narrow ? [0.0, 0.06, 0.86, 0.48] : [0.0, 0.25, 0.5, 0.78]);
+  const art = narrow ? [2, 2, 2, 2] : zones?.art ?? [0.52, 0.06, 0.93, 0.94];
   const inside = (r: number[], x: number, y: number, pad: number) => x > r[0] * W - pad && x < r[2] * W + pad && y > r[1] * H - pad && y < r[3] * H + pad;
   const onCanvas = (x: number, y: number, pad: number) => x > pad && x < W - pad && y > pad && y < H - pad;
   const clear = (x: number, y: number, pad: number) => onCanvas(x, y, pad) && !inside(copy, x, y, pad) && !inside(art, x, y, pad);
@@ -133,6 +138,8 @@ function decorate(scene: Scene, W: number, H: number, narrow: boolean, s: number
     return null;
   };
   const when = () => end * (0.35 + R() * 0.6);
+  // small tip blossoms from the vines above were placed before the copy zone was known: drop any on the text
+  scene.blooms = scene.blooms.filter((b) => !inside(copy, b.x, b.y, b.r));
 
   // flowers in the 2008 wallpaper style Sal sent: one at every swirl tip, a few more along the
   // stems, spaced so neighbours never pile up
@@ -141,7 +148,7 @@ function decorate(scene: Scene, W: number, H: number, narrow: boolean, s: number
     const back = st.col === "#0b6460"; // faint back-layer vines get flowers too, so the left side isn't bare
     const [tx, ty] = st.pts[st.pts.length - 1];
     const tr = (back ? 26 : 32) * s + R() * 10 * s;
-    if (roomFor(tx, ty, tr)) {
+    if (roomFor(tx, ty, tr) && !inside(copy, tx, ty, tr)) {
       scene.blooms.push({ x: tx, y: ty, r: tr, rot: R() * Math.PI, col: "#a2f2ee", t: st.start + st.dur, alpha: Math.min(1, st.alpha * 1.25) });
     }
     const i = Math.floor(st.pts.length * (0.3 + R() * 0.5));
@@ -396,48 +403,59 @@ function render(ctx: CanvasRenderingContext2D, sc: Scene, T: number, glow: boole
   ctx.globalAlpha = 1;
 }
 
-export function Vines({ className = "", handle }: { className?: string; handle?: Ref<VinesHandle> }) {
+export function Vines({ className = "", reduce = false }: { className?: string; reduce?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const draw = useRef<(p: number) => void>(() => {});
-  // growth progress lives here, so a resize mid-growth redraws at the same point
-  const progress = useRef(0);
-
-  useImperativeHandle(handle, () => ({
-    seek: (p: number) => { progress.current = p; draw.current(p); },
-  }), []);
+  const grown = useRef(false);
 
   useEffect(() => {
     const cv = ref.current;
     const ctx = cv?.getContext("2d");
     if (!cv || !ctx) return;
-    let scene: { W: number; H: number; sc: Scene; total: number } | null = null;
+    const ease = cubicBezier(...APPLE_IN_OUT);
+    let raf = 0;
 
     const setup = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = cv.clientWidth, H = cv.clientHeight;
-      if (!W || !H) { scene = null; return; }
+      if (!W || !H) return null;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const sc = build(W, H);
-      scene = { W, H, sc, total: sc.end + 0.8 };
-    };
-    // p is already eased by the timeline; glow switches on once fully grown
-    draw.current = (p: number) => {
-      if (!scene) return;
-      ctx.clearRect(0, 0, scene.W, scene.H);
-      render(ctx, scene.sc, p * scene.total, p >= 1);
+      // measure the hero text and paintings so the decor keeps off them
+      const box = cv.getBoundingClientRect();
+      const hero = cv.closest(".hero");
+      const frac = (sel: string, pad: number) => {
+        const r = hero?.querySelector(sel)?.getBoundingClientRect();
+        return r ? [(r.left - pad - box.left) / W, (r.top - pad - box.top) / H, (r.right + pad - box.left) / W, (r.bottom + pad - box.top) / H] : undefined;
+      };
+      const copy = frac(".hero__text", 24), art = frac(".hero__art", 0);
+      return { W, H, scene: build(W, H, copy && art ? { copy, art } : undefined) };
     };
 
-    setup();
-    draw.current(progress.current);
+    const play = () => {
+      cancelAnimationFrame(raf);
+      const s = setup(); if (!s) return;
+      const total = s.scene.end + 0.8;
+      const finish = () => { ctx.clearRect(0, 0, s.W, s.H); render(ctx, s.scene, total, false); grown.current = true; };
+      if (reduce || grown.current) { finish(); return; }
+      const DUR_MS = 3200; const t0 = performance.now() + 250;
+      const frame = (now: number) => {
+        const p = clamp01((now - t0) / DUR_MS);
+        ctx.clearRect(0, 0, s.W, s.H);
+        render(ctx, s.scene, ease(p) * total, false);
+        if (p < 1) raf = requestAnimationFrame(frame); else finish();
+      };
+      raf = requestAnimationFrame(frame);
+    };
+
+    play();
     let t: number | undefined;
     let lastW = cv.clientWidth;
     const ro = new ResizeObserver(() => {
       if (Math.abs(cv.clientWidth - lastW) < 2) return; lastW = cv.clientWidth;
-      window.clearTimeout(t); t = window.setTimeout(() => { setup(); draw.current(progress.current); }, 120);
+      window.clearTimeout(t); t = window.setTimeout(() => { grown.current = true; play(); }, 120);
     });
     ro.observe(cv);
-    return () => { ro.disconnect(); window.clearTimeout(t); draw.current = () => {}; };
-  }, []);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.clearTimeout(t); };
+  }, [reduce]);
 
-  return <canvas ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
+  return <canvas ref={ref} aria-hidden="true" className={className || undefined} />;
 }

@@ -11,7 +11,6 @@
       "vite/client"
     ],
     "allowArbitraryExtensions": true,
-    "resolveJsonModule": true,
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,

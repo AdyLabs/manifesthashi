@@ -25,3 +25,6 @@ dist-ssr
 
 # launch video renders and work files
 brag-output
+
+# Hallmark linter screenshots
+.hallmark/shots

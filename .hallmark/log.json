@@ -1,0 +1,32 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "portfolio grid, a gallery shop",
+  "theme": "brand",
+  "axes": "dark/blackletter/chromatic-cyan",
+  "hero": "Settled",
+  "nav": "edge-aligned",
+  "footer": "mast",
+  "imagery": "the user own paintings 5",
+  "photos": [],
+  "entry": "wordmark",
+  "fingerprint": "settled-hero/sticky-head-grid/showcase/rows/steps/form/mast",
+  "sections": [
+   "hero",
+   "shop grid",
+   "close-up showcase",
+   "sizes rows",
+   "steps",
+   "request form",
+   "footer"
+  ],
+  "signature": "the chrome rune wordmark",
+  "waived": [
+   "39b"
+  ],
+  "prompt": "an artist shop and commission page for original paintings",
+  "date": "2026-12-13"
+ }
+]
