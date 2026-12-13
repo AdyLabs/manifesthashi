@@ -104,5 +104,5 @@ GitHub Pages via `.github/workflows/deploy.yml` (repo Settings → Pages → Sou
 runs `check:paintings`, builds, and publishes `dist/` to https://adylabs.github.io/manifesthashi/.
 
 **Pushing:** Muhammad's standing instruction (Oct 30, 2026) is to commit and push every change to `main` (which deploys
-it) without asking first, unless he says not to for that change. Exception in force (Dec 12, 2026): the redesign lives
-on the `redesign` branch and is not merged into `main` until Sal approves it. Check the deploy run after each push to main.
+it) without asking first, unless he says not to for that change. Check the deploy run after each push to main.
+The Dec 2026 redesign was held on the `redesign` branch until Sal approved it (Dec 12, 2026), then merged.
